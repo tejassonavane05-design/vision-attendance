@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionAttendance | Advanced Face Recognition Attendance System</title>
+    <meta name="description" content="AI-Powered Facial Recognition Attendance Management System using Python, OpenCV LBPH, and SQLite.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Top Navigation Bar -->
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                        <circle cx="12" cy="11" r="3"></circle>
+                        <path d="M7 18a5 5 0 0 1 10 0"></path>
+                    </svg>
+                    <span class="pulse-ring"></span>
+                </div>
+                <div class="brand-text">
+                    <h1>Vision<span>Attendance</span></h1>
+                    <p class="brand-tagline">AI Face Recognition & Smart Attendance Portal</p>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="system-status-badge" id="engineStatusBadge">
+                    <span class="status-dot active"></span>
+                    <span class="status-label">LBPH Engine: <strong>Active</strong></span>
+                </div>
+                <div class="live-clock" id="liveClock">--:--:-- --</div>
+            </div>
+
+            <div class="header-actions">
+                <button class="btn btn-sm btn-ghost" id="quickTestAlexBtn" title="Test recognition using Alex Chen sample">
+                    <span class="btn-icon">⚡</span> Test Demo Face
+                </button>
+                <div class="student-count-pill" id="studentCountBadge">
+                    👥 <span id="headerStudentCount">0</span> Enrolled
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs" role="tablist">
+            <button class="tab-btn active" data-tab="scannerTab" id="tab-scanner">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                <span>Live Scanner</span>
+            </button>
+            <button class="tab-btn" data-tab="registerTab" id="tab-register">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                <span>Enroll Student</span>
+            </button>
+            <button class="tab-btn" data-tab="studentsTab" id="tab-students">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span>Student Directory</span>
+            </button>
+            <button class="tab-btn" data-tab="reportsTab" id="tab-reports">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                <span>Attendance Logs & Reports</span>
+            </button>
+            <button class="tab-btn" data-tab="settingsTab" id="tab-settings">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                <span>Diagnostics</span>
+            </button>
+        </nav>
+
+        <!-- Main Content Viewport -->
+        <main class="app-main">
+            <!-- TAB 1: LIVE SCANNER -->
+            <section class="tab-pane active" id="scannerTab">
+                <div class="scanner-layout">
+                    <!-- Left: Camera Viewport -->
+                    <div class="camera-card">
+                        <div class="camera-card-header">
+                            <div class="camera-title-group">
+                                <span class="live-indicator" id="cameraStatusIndicator"></span>
+                                <h3>Webcam Face Scanner</h3>
+                            </div>
+                            <div class="camera-quick-tools">
+                                <label class="switch-control" title="Automatically record attendance when recognized">
+                                    <input type="checkbox" id="autoMarkCheck" checked>
+                                    <span class="slider"></span>
+                                    <span class="switch-text">Auto-Mark Attendance</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Camera Viewport Canvas Container -->
+                        <div class="video-container" id="videoContainer">
+                            <video id="webcamVideo" autoplay playsinline muted></video>
+                            <canvas id="detectionCanvas"></canvas>
+                            
+                            <!-- Scanner HUD Overlay -->
+                            <div class="hud-overlay" id="hudOverlay">
+                                <div class="hud-corner top-left"></div>
+                                <div class="hud-corner top-right"></div>
+                                <div class="hud-corner bottom-left"></div>
+                                <div class="hud-corner bottom-right"></div>
+                                <div class="hud-scanline"></div>
+                                <div class="hud-center-reticle"></div>
+                            </div>
+
+                            <!-- Standby / Camera Off Screen -->
+                            <div class="camera-placeholder" id="cameraPlaceholder">
+                                <div class="placeholder-icon">📷</div>
+                                <h4>Camera is Currently Inactive</h4>
+                                <p>Click below to launch your camera feed or use the demo test face buttons to test recognition instantly.</p>
+                                <button class="btn btn-primary" id="startCameraBtn">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                                    Launch Camera Feed
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Camera Controls Bar -->
+                        <div class="camera-controls-bar">
+                            <div class="btn-group">
+                                <button class="btn btn-danger" id="stopCameraBtn" disabled>
+                                    <span class="btn-icon">⏹</span> Stop Camera
+                                </button>
+                                <button class="btn btn-secondary" id="flipCameraBtn" title="Mirror / Flip Video">
+                                    <span class="btn-icon">🔄</span> Flip View
+                                </button>
+                            </div>
+
+                            <div class="fps-meter">
+                                <span>FPS: <strong id="fpsVal">0</strong></span>
+                                <span class="divider">|</span>
+                                <span>Faces: <strong id="facesDetectedCount">0</strong></span>
+                            </div>
+
+                            <div class="sensitivity-slider-group">
+                                <label for="thresholdRange">Sensitivity Threshold: <span id="thresholdVal">70</span></label>
+                                <input type="range" id="thresholdRange" min="40" max="95" value="70">
+                            </div>
+                        </div>
+
+                        <!-- Quick Test Demo Buttons -->
+                        <div class="demo-face-strip">
+                            <span class="demo-strip-label">⚡ 1-Click Simulation:</span>
+                            <button class="demo-pill-btn" onclick="testDemoStudent('CS-2026-001')">
+                                <span class="avatar-dot"></span> Alex Chen (CS)
+                            </button>
+                            <button class="demo-pill-btn" onclick="testDemoStudent('IT-2026-042')">
+                                <span class="avatar-dot"></span> Marcus Vance (IT)
+                            </button>
+                            <button class="demo-pill-btn" onclick="testDemoStudent('CS-2026-105')">
+                                <span class="avatar-dot"></span> Priya Patel (CS)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Recognition Telemetry & Activity Feed -->
+                    <div class="scanner-sidebar">
+                        <!-- Currently Identified Face Card -->
+                        <div class="telemetry-card" id="telemetryCard">
+                            <div class="card-title">
+                                <h4>Recognition Result</h4>
+                                <span class="badge" id="recBadge">Awaiting Face</span>
+                            </div>
+
+                            <div class="student-match-info" id="studentMatchInfo">
+                                <div class="student-avatar-wrap">
+                                    <img id="matchAvatar" src="/static/images/default_avatar.png" alt="Avatar">
+                                    <div class="match-check-icon" id="matchCheckIcon">✓</div>
+                                </div>
+                                <div class="student-details">
+                                    <h3 id="matchStudentName">No Face in Frame</h3>
+                                    <div class="meta-row">
+                                        <span class="meta-tag" id="matchStudentId">ID: --</span>
+                                        <span class="meta-tag" id="matchStudentDept">Dept: --</span>
+                                    </div>
+                                    <div class="confidence-bar-wrap">
+                                        <div class="confidence-header">
+                                            <span>Match Confidence</span>
+                                            <span id="matchConfPercent">0%</span>
+                                        </div>
+                                        <div class="progress-track">
+                                            <div class="progress-bar" id="matchConfBar" style="width: 0%;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="attendance-status-box" id="attendanceStatusBox">
+                                <div class="status-icon" id="attStatusIcon">ℹ️</div>
+                                <div class="status-msg" id="attStatusMsg">Position your face within the camera reticle to record attendance.</div>
+                            </div>
+                        </div>
+
+                        <!-- Live Session Activity Feed -->
+                        <div class="activity-feed-card">
+                            <div class="card-title">
+                                <h4>Live Session Check-ins</h4>
+                                <span class="log-count" id="sessionLogCount">0 Today</span>
+                            </div>
+                            <div class="activity-feed-list" id="activityFeedList">
+                                <div class="empty-state-small">No attendance checked in yet this session.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: REGISTER STUDENT -->
+            <section class="tab-pane" id="registerTab">
+                <div class="register-layout">
+                    <!-- Left: Registration Form -->
+                    <div class="glass-card register-form-card">
+                        <div class="card-header">
+                            <h2>🎓 Student Enrollment Studio</h2>
+                            <p>Register a student's profile and capture their facial training samples for the OpenCV LBPH recognizer.</p>
+                        </div>
+
+                        <form id="registrationForm" onsubmit="handleRegistrationSubmit(event)">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="regStudentId">Student ID / Roll No <span class="req">*</span></label>
+                                    <input type="text" id="regStudentId" placeholder="e.g. CS-2026-088" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="regName">Full Name <span class="req">*</span></label>
+                                    <input type="text" id="regName" placeholder="e.g. John Doe" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="regDept">Department / Branch <span class="req">*</span></label>
+                                    <select id="regDept" required>
+                                        <option value="">Select Department</option>
+                                        <option value="Computer Science">Computer Science (CSE)</option>
+                                        <option value="Information Technology">Information Technology (IT)</option>
+                                        <option value="Artificial Intelligence">Artificial Intelligence & ML</option>
+                                        <option value="Electronics">Electronics & Comm (ECE)</option>
+                                        <option value="Mechanical">Mechanical Engineering</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="regEmail">Email Address</label>
+                                    <input type="email" id="regEmail" placeholder="student@university.edu">
+                                </div>
+                                <div class="form-group">
+                                    <label for="regPhone">Phone Number</label>
+                                    <input type="tel" id="regPhone" placeholder="+1 (555) 000-0000">
+                                </div>
+                            </div>
+
+                            <!-- Capture Mode Selector -->
+                            <div class="capture-mode-tabs">
+                                <button type="button" class="mode-tab-btn active" id="modeWebcamBtn" onclick="switchCaptureMode('webcam')">
+                                    📷 Live Webcam Capture (Recommended)
+                                </button>
+                                <button type="button" class="mode-tab-btn" id="modeUploadBtn" onclick="switchCaptureMode('upload')">
+                                    📁 File Upload
+                                </button>
+                            </div>
+
+                            <!-- Mode A: Webcam Capture Studio -->
+                            <div id="captureModeWebcam" class="capture-box">
+                                <div class="capture-preview-wrap">
+                                    <video id="regWebcamVideo" autoplay playsinline muted></video>
+                                    <div class="capture-overlay" id="regCaptureOverlay">
+                                        <div class="capture-target-box"></div>
+                                        <div class="capture-instruction" id="regInstruction">Position face inside box</div>
+                                    </div>
+                                </div>
+
+                                <div class="capture-actions">
+                                    <button type="button" class="btn btn-secondary" id="regStartCamBtn" onclick="startRegCamera()">
+                                        Start Camera
+                                    </button>
+                                    <button type="button" class="btn btn-accent" id="regBurstCaptureBtn" onclick="startBurstCapture()" disabled>
+                                        📸 Auto-Capture 20 Face Samples
+                                    </button>
+                                </div>
+
+                                <div class="capture-progress-wrap" id="regProgressWrap" style="display: none;">
+                                    <div class="prog-labels">
+                                        <span>Capturing facial features...</span>
+                                        <span id="regProgressCount">0 / 20</span>
+                                    </div>
+                                    <div class="progress-track">
+                                        <div class="progress-bar" id="regProgressBar" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Mode B: File Upload -->
+                            <div id="captureModeUpload" class="capture-box" style="display: none;">
+                                <div class="file-dropzone" id="fileDropzone" onclick="document.getElementById('fileInput').click()">
+                                    <div class="drop-icon">📤</div>
+                                    <h4>Drop face photos here, or click to browse</h4>
+                                    <p>Select 1 or more clear front-facing portrait photos (JPG, PNG)</p>
+                                    <input type="file" id="fileInput" accept="image/*" multiple style="display: none;" onchange="handleFileSelect(event)">
+                                </div>
+                            </div>
+
+                            <!-- Samples Preview Gallery -->
+                            <div class="samples-gallery-wrap">
+                                <div class="gallery-header">
+                                    <h4>Captured Face Samples (<span id="sampleCountDisplay">0</span>)</h4>
+                                    <button type="button" class="btn btn-xs btn-ghost" onclick="clearSamples()">Clear Samples</button>
+                                </div>
+                                <div class="samples-strip" id="samplesStrip">
+                                    <div class="empty-strip-msg">No samples captured yet. Use the camera or upload above.</div>
+                                </div>
+                            </div>
+
+                            <!-- Submit Enrollment -->
+                            <div class="form-submit-row">
+                                <button type="submit" class="btn btn-primary btn-lg" id="submitEnrollBtn" disabled>
+                                    <span>✨ Enroll Student & Train LBPH Recognizer</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Right: Enrollment Guide & Best Practices -->
+                    <div class="glass-card enrollment-tips-card">
+                        <h3>Face Capture Guidelines</h3>
+                        <div class="tip-item">
+                            <span class="tip-icon">💡</span>
+                            <div>
+                                <strong>Good Lighting:</strong>
+                                <p>Ensure even front lighting without harsh shadows or bright backlights.</p>
+                            </div>
+                        </div>
+                        <div class="tip-item">
+                            <span class="tip-icon">📐</span>
+                            <div>
+                                <strong>Multiple Angles:</strong>
+                                <p>During burst capture, subtly tilt your head slightly up, left, and right to improve recognition invariance.</p>
+                            </div>
+                        </div>
+                        <div class="tip-item">
+                            <span class="tip-icon">👓</span>
+                            <div>
+                                <strong>Glasses & Accessories:</strong>
+                                <p>If you normally wear glasses, keep them on for the training samples.</p>
+                            </div>
+                        </div>
+                        <div class="tip-item">
+                            <span class="tip-icon">⚡</span>
+                            <div>
+                                <strong>Instant Model Retraining:</strong>
+                                <p>The system re-trains the Local Binary Pattern Histogram (LBPH) classifier immediately upon submission.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: STUDENT DIRECTORY -->
+            <section class="tab-pane" id="studentsTab">
+                <div class="directory-layout">
+                    <!-- Directory Header Controls -->
+                    <div class="directory-toolbar">
+                        <div class="search-wrap">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" id="studentSearchInput" placeholder="Search by name, student ID, department..." oninput="filterStudents()">
+                        </div>
+
+                        <div class="toolbar-filters">
+                            <select id="directoryDeptFilter" onchange="filterStudents()">
+                                <option value="">All Departments</option>
+                                <option value="Computer Science">Computer Science</option>
+                                <option value="Information Technology">Information Technology</option>
+                                <option value="Artificial Intelligence">Artificial Intelligence</option>
+                                <option value="Electronics">Electronics</option>
+                            </select>
+                            <button class="btn btn-secondary" onclick="loadStudents()">
+                                <span>🔄 Refresh</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Students Card Grid -->
+                    <div class="students-grid" id="studentsGrid">
+                        <!-- Populated by JS -->
+                        <div class="loading-spinner">Loading student directory...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: ATTENDANCE LOGS & REPORTS -->
+            <section class="tab-pane" id="reportsTab">
+                <div class="reports-layout">
+                    <!-- Stats KPI Overview Cards -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-blue">👥</div>
+                            <div class="kpi-data">
+                                <span class="kpi-value" id="kpiTotalStudents">0</span>
+                                <span class="kpi-label">Total Enrolled</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-green">✅</div>
+                            <div class="kpi-data">
+                                <span class="kpi-value" id="kpiPresentToday">0</span>
+                                <span class="kpi-label">Present Today</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-orange">⏳</div>
+                            <div class="kpi-data">
+                                <span class="kpi-value" id="kpiAbsentToday">0</span>
+                                <span class="kpi-label">Unmarked / Absent</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-purple">📈</div>
+                            <div class="kpi-data">
+                                <span class="kpi-value" id="kpiAttendanceRate">0%</span>
+                                <span class="kpi-label">Today's Rate</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Trend Chart Card -->
+                    <div class="glass-card trend-chart-card">
+                        <div class="card-header-flex">
+                            <div>
+                                <h3>📊 7-Day Attendance Trend</h3>
+                                <p>Daily student attendance distribution over time</p>
+                            </div>
+                        </div>
+                        <div class="chart-container" id="chartContainer">
+                            <!-- SVG Interactive Trend Chart dynamically generated -->
+                            <svg id="trendSvg" viewBox="0 0 800 200" preserveAspectRatio="none"></svg>
+                        </div>
+                    </div>
+
+                    <!-- Filter & Export Controls -->
+                    <div class="logs-toolbar">
+                        <div class="filters-group">
+                            <div class="form-group inline">
+                                <label for="filterDate">Date:</label>
+                                <input type="date" id="filterDate" onchange="loadAttendanceLogs()">
+                            </div>
+                            <div class="form-group inline">
+                                <label for="filterDept">Department:</label>
+                                <select id="filterDept" onchange="loadAttendanceLogs()">
+                                    <option value="">All Departments</option>
+                                    <option value="Computer Science">Computer Science</option>
+                                    <option value="Information Technology">Information Technology</option>
+                                    <option value="Artificial Intelligence">AI & ML</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-sm btn-ghost" onclick="resetLogFilters()">Clear Filters</button>
+                        </div>
+
+                        <div class="export-actions">
+                            <button class="btn btn-secondary btn-sm" onclick="exportReport('csv')">
+                                <span>📥 Download CSV</span>
+                            </button>
+                            <button class="btn btn-primary btn-sm" onclick="exportReport('html')">
+                                <span>🖨️ Print / PDF Report</span>
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="confirmClearAttendance()">
+                                <span>🗑️ Clear Today's Logs</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Table -->
+                    <div class="glass-card table-card">
+                        <div class="table-responsive">
+                            <table class="data-table" id="attendanceTable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Student ID</th>
+                                        <th>Student Name</th>
+                                        <th>Department</th>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Confidence</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attendanceTableBody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: SYSTEM DIAGNOSTICS & SETTINGS -->
+            <section class="tab-pane" id="settingsTab">
+                <div class="settings-layout">
+                    <div class="glass-card settings-card">
+                        <div class="card-header">
+                            <h2>⚙️ Engine & Model Configuration</h2>
+                            <p>Configure OpenCV LBPH parameters, manage the database, and monitor system health.</p>
+                        </div>
+
+                        <div class="settings-list">
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <h4>LBPH Distance Threshold</h4>
+                                    <p>Lower values enforce stricter face matching; higher values tolerate more variation (Default: 70).</p>
+                                </div>
+                                <div class="setting-control">
+                                    <input type="number" id="settingThreshold" min="30" max="100" value="70">
+                                </div>
+                            </div>
+
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <h4>Retrain LBPH Face Recognizer</h4>
+                                    <p>Re-processes all stored face samples in the dataset and recompiles the model.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <button class="btn btn-accent" id="retrainModelBtn" onclick="triggerRetrain()">
+                                        🧠 Retrain Model Now
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <h4>Manual Attendance Marking</h4>
+                                    <p>Directly mark attendance for a student if facial recognition is not feasible.</p>
+                                </div>
+                                <div class="setting-control inline-form">
+                                    <input type="text" id="manualStudentId" placeholder="Student ID (e.g. CS-2026-001)">
+                                    <button class="btn btn-secondary" onclick="markManualAttendance()">Mark Present</button>
+                                </div>
+                            </div>
+
+                            <div class="setting-item">
+                                <div class="setting-info">
+                                    <h4>Re-Seed Demo Dataset</h4>
+                                    <p>Restores the sample students (Alex Chen, Marcus Vance, Priya Patel) and past logs.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <button class="btn btn-secondary" onclick="reseedDemoData()">
+                                        🌱 Restore Demo Dataset
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Architecture Overview Card -->
+                    <div class="glass-card tech-card">
+                        <h3>Architecture & Specifications</h3>
+                        <ul class="tech-spec-list">
+                            <li><strong>Detector:</strong> OpenCV Haar Cascade (Frontal Face Default XML)</li>
+                            <li><strong>Recognizer:</strong> OpenCV LBPH (Local Binary Pattern Histogram)</li>
+                            <li><strong>Input Pipeline:</strong> Grayscale + Histogram Equalization (200x200 normalized ROI)</li>
+                            <li><strong>Database:</strong> SQLite 3 with index on student_id and date</li>
+                            <li><strong>Backend:</strong> Python 3.14 + Flask RESTful API</li>
+                            <li><strong>Frontend:</strong> Vanilla JS + HTML5 WebRTC Video + Responsive CSS</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

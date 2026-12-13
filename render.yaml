@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: vision-attendance
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: 5000
